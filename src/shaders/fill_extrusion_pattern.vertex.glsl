@@ -25,6 +25,7 @@ in vec4 a_normal_ed;
 out vec2 v_pos_a;
 out vec2 v_pos_b;
 out vec4 v_lighting;
+out float v_height_normalized;
 
 #pragma mapbox: define lowp float base
 #pragma mapbox: define lowp float height
@@ -74,6 +75,8 @@ void main() {
 
     float t = mod(normal.x, 2.0);
     float elevation = t > 0.0 ? height : base;
+    float extrusion_range = height - base;
+    v_height_normalized = (extrusion_range > 0.0) ? ((elevation - base) / extrusion_range) : 0.0;
     vec2 posInTile = a_pos + u_fill_translate;
 
     #ifdef GLOBE

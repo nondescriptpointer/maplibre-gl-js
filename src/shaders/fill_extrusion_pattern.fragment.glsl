@@ -1,11 +1,14 @@
 uniform vec2 u_texsize;
 uniform float u_fade;
+uniform float u_gradient_height;
+uniform vec4 u_gradient_bottom_color;
 
 uniform sampler2D u_image;
 
 in vec2 v_pos_a;
 in vec2 v_pos_b;
 in vec4 v_lighting;
+in float v_height_normalized;
 
 #pragma mapbox: define lowp float base
 #pragma mapbox: define lowp float height
@@ -36,8 +39,12 @@ void main() {
     vec4 color2 = texture(u_image, pos2);
 
     vec4 mixedColor = mix(color1, color2, u_fade);
-
-    fragColor = mixedColor * v_lighting;
+    vec4 litColor = mixedColor * v_lighting;
+    if (u_gradient_height > 0.0 && v_height_normalized <= u_gradient_height) {
+        float grad_t = v_height_normalized / u_gradient_height;
+        litColor = mix(u_gradient_bottom_color, litColor, grad_t);
+    }
+    fragColor = litColor;
 
     #ifdef OVERDRAW_INSPECTOR
         fragColor = vec4(1.0);
