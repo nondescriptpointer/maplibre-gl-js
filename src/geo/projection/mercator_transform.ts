@@ -607,9 +607,12 @@ export class MercatorTransform implements ITransform {
         this._calculateNearFarZIfNeeded(cameraToSeaLevelDistance, limitedPitchRadians, offset);
 
         // matrix for conversion from location to clip space(-1 .. 1)
+        // Orthographic projection: same visible extent as perspective (halfHeight = d*tan(fov/2))
+        const halfHeight = this._helper.cameraToCenterDistance * Math.tan(this.fovInRadians / 2);
+        const halfWidth = halfHeight * (this._helper._width / this._helper._height);
         let m: mat4;
         m = new Float64Array(16) as any;
-        mat4.perspective(m, this.fovInRadians, this._helper._width / this._helper._height, this._helper._nearZ, this._helper._farZ);
+        mat4.ortho(m, -halfWidth, halfWidth, -halfHeight, halfHeight, this._helper._nearZ, this._helper._farZ);
         this._invProjMatrix = new Float64Array(16) as any as mat4;
         mat4.invert(this._invProjMatrix, m);
 
@@ -648,10 +651,12 @@ export class MercatorTransform implements ITransform {
             cameraPos[2] / cameraPos[3]
         ];
 
-        // create a fog matrix, same es proj-matrix but with near clipping-plane in mapcenter
+        // create a fog matrix, same as proj-matrix but with near clipping-plane in mapcenter
         // needed to calculate a correct z-value for fog calculation, because projMatrix z value is not
+        const halfHeightFog = this.cameraToCenterDistance * Math.tan(this.fovInRadians / 2);
+        const halfWidthFog = halfHeightFog * (this.width / this.height);
         this._fogMatrix = new Float64Array(16) as any;
-        mat4.perspective(this._fogMatrix, this.fovInRadians, this.width / this.height, cameraToSeaLevelDistance, this._helper._farZ);
+        mat4.ortho(this._fogMatrix, -halfWidthFog, halfWidthFog, -halfHeightFog, halfHeightFog, cameraToSeaLevelDistance, this._helper._farZ);
         this._fogMatrix[8] = -offset.x * 2 / this.width;
         this._fogMatrix[9] = offset.y * 2 / this.height;
         mat4.scale(this._fogMatrix, this._fogMatrix, [1, -1, 1]);

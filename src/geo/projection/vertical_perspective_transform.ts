@@ -456,7 +456,10 @@ export class VerticalPerspectiveTransform implements ITransform {
             this._helper._nearZ = 0.5;
             this._helper._farZ = this.cameraToCenterDistance + globeRadiusPixels * 2.0; // just set the far plane far enough - we will calculate our own z in the vertex shader anyway
         }
-        mat4.perspective(globeMatrix, this.fovInRadians, this.width / this.height, this._helper._nearZ, this._helper._farZ);
+        // Orthographic projection: same visible extent as perspective (halfHeight = d*tan(fov/2))
+        const halfHeight = this.cameraToCenterDistance * Math.tan(this.fovInRadians / 2);
+        const halfWidth = halfHeight * (this.width / this.height);
+        mat4.ortho(globeMatrix, -halfWidth, halfWidth, -halfHeight, halfHeight, this._helper._nearZ, this._helper._farZ);
 
         // Apply center of perspective offset
         const offset = this.centerOffset;
